@@ -27,14 +27,14 @@
 
 // Qt
 #include <QFileInfo>
+#include <QDir>
 
 
 /**
- * @brief The MachineStatus class strores meta-information required
+ * @brief The MachineStatus class stores meta-information required
  * during the application life, such as save status and paths.
- * Its mutators must only be used by the StateS class (including
- * its undo-redo manager), with the exception of export paths
- * that are only used by StatesUI, thus managed by it.
+ * Its mutators must only be used by the StateS class, with the exception
+ * of export paths that are only used by StatesUI, thus managed by it.
  * It also ensures paths are persistent settings by managing their
  * storage and retrieval.
  */
@@ -50,23 +50,26 @@ public:
 	/////
 	// Object functions
 public:
-	void setUnsavedFlag(bool newUnsavedFlag);
-	void setHasSaveFile(bool newHasSaveFile);
+	// Mutators
+	void markAsNew();
+	void markAsSaved();
+	void markAsEdited();
+	void markAsAutoSaved();
+	void clearAutoSave();
 
 	void setSaveFilePath         (const QString& newPath);
-	void setSaveLoadFolderPath   (const QString& newPath);
 	void setImageExportFolderPath(const QString& newPath);
-	void setVhdlExportFolderPath (const QString& newPath);
 
-	bool getUnsavedFlag() const;
-	bool getHasSaveFile() const;
+	// Accessors
+	bool getUnsavedFlag()     const;
+	bool getHasSaveFile()     const;
+	bool getHasAutoSaveFile() const;
 
-	QString getSaveFileFullPath()      const;
-	QString getSaveFileFolderPath()    const;
+	QString getSaveFilePath()          const;
+	QString getSaveFolderPath()        const;
 	QString getSaveFileName()          const;
-	QString getSaveLoadFolderPath()    const;
+	QString getAutoSaveFilePath()      const;
 	QString getImageExportFolderPath() const;
-	QString getVhdlExportFolderPath()  const;
 
 	/////
 	// Signals
@@ -77,15 +80,17 @@ signals:
 	/////
 	// Object variables
 private:
-	// Status flags
-	bool unsavedFlag = false;
-	bool hasSaveFile = false;
+	// Status flag
+	bool unsavedFlag          {false};
+	bool autoSaveSettingStored{false};
 
-	// Paths
-	QFileInfo saveFilePath;
-	QFileInfo saveLoadFolderPath;
-	QFileInfo imageExportFolderPath;
-	QFileInfo vhdlExportFolderPath;
+	// File paths
+	QFileInfo saveFilePath    {};
+	QFileInfo autoSaveFilePath{};
+
+	// Folder paths
+	QFileInfo saveFolderPath       {QDir::currentPath()};
+	QFileInfo imageExportFolderPath{QDir::currentPath()};
 
 };
 

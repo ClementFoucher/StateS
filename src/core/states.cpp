@@ -25,24 +25,22 @@
 // Qt
 #include <QApplication>
 #include <QScreen>
-#include <QFileInfo>
-#include <QDir>
 #include <QTranslator>
-#include <QSettings>
+#include <QMessageBox>
+#include <QTimer>
 
 // StateS
 #include "machinemanager.h"
+#include "machinestatus.h"
+#include "statesexception.h"
 #include "statesui.h"
 #include "langselectiondialog.h"
 #include "errordisplaydialog.h"
-#include "statesexception.h"
 #include "fsm.h"
 #include "machinexmlwriter.h"
 #include "machinexmlparser.h"
 #include "xmlimportexportbuilder.h"
-#include "machinestatus.h"
 #include "graphicattributes.h"
-#include "statesxmlanalyzer.h"
 
 
 /////
@@ -64,6 +62,12 @@ void StateS::storeSetting(const QString& setting, const QVariant& value)
 	statesSettings.setValue(setting, value);
 }
 
+void StateS::removeSetting(const QString& setting)
+{
+	QSettings statesSettings("DoubleUnderscore", "StateS");
+	statesSettings.remove(setting);
+}
+
 bool StateS::hasSetting(const QString& setting)
 {
 	QSettings statesSettings("DoubleUnderscore", "StateS");
@@ -72,9 +76,6 @@ bool StateS::hasSetting(const QString& setting)
 
 QVariant StateS::retrieveSetting(const QString& setting)
 {
-	if (StateS::hasSetting(setting) == false) return QVariant();
-
-
 	QSettings statesSettings("DoubleUnderscore", "StateS");
 	return statesSettings.value(setting);
 }
@@ -83,119 +84,440 @@ QVariant StateS::retrieveSetting(const QString& setting)
 // Constructors/destructors
 
 /**
- * @brief StateS::StateS
- * Constructor for the main StateS object.
- * Builds the machine manaager and display language selection window.
+ * @brief Constructor for the main StateS object.
+ *        Displays a language selection window, builds
+ *        the timer and connects to the machine manager.
  */
 StateS::StateS()
 {
-	auto args = QApplication::arguments();
-	if (args.count() > 1)
-	{
-		QFileInfo file(args.at(1));
-		if (file.isFile() == true)
-		{
-			this->initialFilePath = file.absoluteFilePath();
-		}
-	}
+	/////
+	// Build and display a language selection dialog
 
-	// Build and show language selection dialog
-	this->languageSelectionWindow = new LangSelectionDialog();
-	connect(this->languageSelectionWindow, &LangSelectionDialog::languageSelected, this, &StateS::languageSelected);
+	auto languageSelectionWindow = new LangSelectionDialog{};
+	connect(languageSelectionWindow, &LangSelectionDialog::languageSelected, this, &StateS::languageSelected);
 
 	// Set default position: screen center
-	QSize screenSize = QGuiApplication::primaryScreen()->size();
-	QSize windowSize = this->languageSelectionWindow->sizeHint();
-	this->languageSelectionWindow->move((screenSize.width()  - windowSize.width() )/2,
-	                                    (screenSize.height() - windowSize.height())/2
-	                                    );
+	auto screenSize = QGuiApplication::primaryScreen()->size();
+	auto windowSize = languageSelectionWindow->sizeHint();
+	languageSelectionWindow->move((screenSize.width()  - windowSize.width() )/2,
+	                              (screenSize.height() - windowSize.height())/2
+	                             );
 
-	this->languageSelectionWindow->show();
+	// Show the window then forget about it:
+	// it auto-deletes on close.
+	languageSelectionWindow->show();
+
+	/////
+	// Build timer
+
+	this->autoSaveTimer = new QTimer{this};
+	this->autoSaveTimer->setInterval(60000); // 60 000 ms = 1 min
+	this->autoSaveTimer->setTimerType(Qt::VeryCoarseTimer); // No need for precision at all
+
+	/////
+	// Connect signals
+
+	connect(machineManager.get(), &MachineManager::machineEditedEvent,   this, &StateS::machineEditedEventHandler);
+	connect(machineManager.get(), &MachineManager::machineUneditedEvent, this, &StateS::machineUneditedEventHandler);
+
+	connect(this->autoSaveTimer, &QTimer::timeout, this, &StateS::autoSaveNowEventHandler);
 }
 
 /**
- * @brief StateS::~StateS
- * Destructor.
+ * @brief Destructor.
  */
 StateS::~StateS()
 {
 	// Save main window geometry
 	StateS::storeSetting("MainWindowGeometry", this->statesUi->saveGeometry());
 
-	// Delete permanent members
+	// Delete UI as it is a QWidget thus we aren't its parent
 	delete this->statesUi;
-	delete this->translator;
 }
 
 /////
 // Slots
 
 /**
- * @brief StateS::languageSelected
- * This function is called when language has been chosen and
- * laanguage selection window is about to close.
- * @param translator
- * Pointer to the chosen translator object.
+ * @brief This function is called when the language
+ *        has been chosen by the user and the language
+ *        selection window is about to close.
+ *
+ * @param translator Pointer to the chosen translator object,
+ *        or nullptr if English is chosen.
  */
 void StateS::languageSelected(QTranslator* translator)
 {
-	// Store pointer to translator, it will only be deleted on UI close
-	this->translator = translator;
-
-	// Language window self destroys on close, clear pointer
-	this->languageSelectionWindow = nullptr;
+	if (translator != nullptr)
+	{
+		// Become parent of translator, so that its
+		// lifespan is linked to the StateS object.
+		translator->setParent(this);
+	}
 
 	// Launch UI
 	this->launchUi();
+	this->provideInitialMachine();
 }
 
 /**
- * @brief StateS::generateNewFsm
- * Replaces the existing machine with a newly created FSM.
- * This is the 'Clean' action.
+ * @brief Replaces the existing machine
+ *        with a newly created FSM.
+*         This is the user-called 'Clean' action.
  */
 void StateS::generateNewFsm()
 {
-	auto machineStatus = machineManager->getMachineStatus();
-	machineStatus->setHasSaveFile(false);
-	machineStatus->setUnsavedFlag(false);
+	// Clear auto-save
+	this->discardAutoSaveFile();
 
+	// Replace current machine by new FSM
 	machineManager->clearMachine();
-	auto newMachine = std::make_shared<Fsm>();
-	machineManager->setMachine(newMachine, std::make_shared<GraphicAttributes>());
+	machineManager->setMachine(std::make_shared<Fsm>(), std::make_shared<GraphicAttributes>());
+
+	// Update status
+	auto machineStatus = machineManager->getMachineStatus();
+	machineStatus->markAsNew();
 }
 
 /**
- * @brief StateS::clearMachine
- * Clear the currently existing machine.
- * This is the 'Close' action.
+ * @brief Clears the currently existing machine.
+ *        This is the user-called 'Close' action.
  */
 void StateS::clearMachine()
 {
-	auto machineStatus = machineManager->getMachineStatus();
-	machineStatus->setHasSaveFile(false);
-	machineStatus->setUnsavedFlag(false);
+	// Clear auto-save
+	this->discardAutoSaveFile();
 
+	// Clear machine
 	machineManager->clearMachine();
+
+	// Update status
+	auto machineStatus = machineManager->getMachineStatus();
+	machineStatus->markAsNew();
 }
 
 /**
- * @brief StateS::loadMachine
- * Loads a machine from a saved file.
- * This is the 'Load' action.
- * @param path
- * Path of file to load from.
+ * @brief Loads a machine from a saved file.
+ *        This is the user-called 'Load' action.
+ *
+ * @param path Path of file to load from.
  */
 void StateS::loadMachine(const QString& path)
 {
-	QFileInfo fileInfo(path);
+	// Load machine
+	bool success = this->loadMachineFromFileAndDisplayMessages(path);
+	if (success == false) return;
+
+
+	// Clear auto-save
+	this->discardAutoSaveFile();
+
+	// Update status
+	auto machineStatus = machineManager->getMachineStatus();
+	machineStatus->setSaveFilePath(path);
+	machineStatus->markAsSaved();
+}
+
+/**
+ * @brief Saves the current machine to a specified file.
+ *        This is the user-called 'Save as' action.
+ *
+ * @param path Path of file to save to.
+ */
+void StateS::saveCurrentMachine(const QString& path)
+{
+	if (machineManager->getMachine() == nullptr) return;
+
+
+	QFileInfo newSaveFile{path};
+	if (newSaveFile.exists() == true)
+	{
+		if ( (newSaveFile.permissions() & QFileDevice::WriteUser) == 0 )
+		{
+			this->displayErrorMessage(tr("Unable to save file."), tr("You don't have the rights for overwriting this file."));
+			return;
+		}
+	}
+	else // (newSaveFile.exists() == false)
+	{
+		if (newSaveFile.absoluteDir().exists() == false)
+		{
+			bool result = newSaveFile.absoluteDir().mkpath(".");
+			if (result == false)
+			{
+				this->displayErrorMessage(tr("Unable to save file."), tr("Unable to create the directorie(s) required for the provided path."));
+				return;
+			}
+		}
+	}
+
+	// Register new file path as current save
+	auto machineStatus = machineManager->getMachineStatus();
+	machineStatus->setSaveFilePath(newSaveFile.absoluteFilePath());
+	machineStatus->markAsEdited();
+
+	// Do save
+	this->saveCurrentMachineInCurrentFile();
+}
+
+/**
+ * @brief Saves the current machine to the
+ *        currently registered save file.
+ *        This is the user-called 'Save' action.
+ */
+void StateS::saveCurrentMachineInCurrentFile()
+{
+	if (machineManager->getMachine() == nullptr) return;
+
+
+	auto machineStatus = machineManager->getMachineStatus();
+
+	try
+	{
+		auto saveManager = XmlImportExportBuilder::buildMachineWriterForSaveFile(this->statesUi->getView());
+		saveManager->writeMachineToFile(machineStatus->getSaveFilePath()); // Throws StatesException
+	}
+	catch (const StatesException& e)
+	{
+		if (e.getCause() == StatesException::Cause_t::file_error) throw;
+
+
+		this->displayErrorMessage(tr("Unable to save file."), QString{e.what()});
+		return;
+	}
+
+	// Save was successful: clear auto-save and update status
+	this->discardAutoSaveFile();
+	machineStatus->markAsSaved();
+}
+
+/**
+ * @brief This function is called when the
+ *        auto-save timer times out.
+ *        This is the automatic 'auto-save' action.
+ */
+void StateS::autoSaveNowEventHandler()
+{
+	if (machineManager->getMachine() == nullptr) return;
+
+
+	auto machineStatus = machineManager->getMachineStatus();
+
+	try
+	{
+		auto saveManager = XmlImportExportBuilder::buildMachineWriterForSaveFile(this->statesUi->getView());
+		saveManager->writeMachineToFile(machineStatus->getAutoSaveFilePath()); // Throws StatesException
+	}
+	catch (const StatesException& e)
+	{
+		if (e.getCause() != StatesException::Cause_t::file_error) throw;
+
+		// Ignore file errors.
+		// We just won't have an auto-save.
+		return;
+	}
+
+	// It worked: update status and stop timer
+	machineStatus->markAsAutoSaved();
+	this->autoSaveTimer->stop();
+}
+
+/**
+ * @brief This function is called when the machine is
+ *        edited, either as the result of a user
+ *        change or when an undo or redo is applied.
+ */
+void StateS::machineEditedEventHandler()
+{
+	if (this->autoSaveTimer->isActive() == false)
+	{
+		this->autoSaveTimer->start();
+	}
+
+	auto machineStatus = machineManager->getMachineStatus();
+	machineStatus->markAsEdited();
+}
+
+/**
+ * @brief This function is called when an undo or redo
+ *        is applied that results in putting the machine
+ *        back in the exact same state as it was saved.
+ */
+void StateS::machineUneditedEventHandler()
+{
+	this->discardAutoSaveFile();
+
+	auto machineStatus = machineManager->getMachineStatus();
+	machineStatus->markAsSaved();
+}
+
+/////
+/// Private functions
+
+/**
+ * @brief Build and display the main UI.
+ */
+void StateS::launchUi()
+{
+	// Build main UI
+	this->statesUi = new StatesUi();
+	connect(this->statesUi, &StatesUi::newFsmRequestEvent,                   this, &StateS::generateNewFsm);
+	connect(this->statesUi, &StatesUi::clearMachineRequestEvent,             this, &StateS::clearMachine);
+	connect(this->statesUi, &StatesUi::loadMachineRequestEvent,              this, &StateS::loadMachine);
+	connect(this->statesUi, &StatesUi::saveMachineRequestEvent,              this, &StateS::saveCurrentMachine);
+	connect(this->statesUi, &StatesUi::saveMachineInCurrentFileRequestEvent, this, &StateS::saveCurrentMachineInCurrentFile);
+
+	// Set UI geometry
+	if (StateS::hasSetting("MainWindowGeometry") == true)
+	{
+		this->statesUi->restoreGeometry(StateS::retrieveSetting("MainWindowGeometry").toByteArray());
+	}
+	else
+	{
+		// Set main window default size and position
+		auto screenSize = QGuiApplication::primaryScreen()->size();
+
+		// Set the window to cover 85% of the screen
+		this->statesUi->resize(85*screenSize/100);
+
+		// Center window (does not work on Wayland)
+		this->statesUi->move((screenSize.width()  - this->statesUi->width() )/2,
+		                     (screenSize.height() - this->statesUi->height())/2
+		                    );
+	}
+
+	// Display UI
+	this->statesUi->show();
+}
+
+/**
+ * @brief Provide an initial machine.
+ *        The provided initial machine will be the first of:
+ *        - Restore an available auto-save, if any,
+ *        - Load a machine provided as parameter, if a path
+ *          is detected as a parameter,
+ *        - An empty FSM.
+ */
+void StateS::provideInitialMachine()
+{
+	auto machineStatus = machineManager->getMachineStatus();
+
+	// First check if we have a pending auto-save
+	if (machineStatus->getHasAutoSaveFile() == true)
+	{
+		QFileInfo autoSaveFile{machineStatus->getAutoSaveFilePath()};
+		if (autoSaveFile.isFile() == true)
+		{
+			// Try loading auto-save file
+			bool success = this->loadMachineFromFileAndDisplayMessages(autoSaveFile.absoluteFilePath());
+
+			// Clear auto-save anyway
+			this->discardAutoSaveFile();
+
+			if (success == true)
+			{
+				// Update status
+				auto machineStatus = machineManager->getMachineStatus();
+				machineStatus->markAsEdited();
+
+				// Inform user
+				QString dialogText = tr("StateS detected it crashed the last time it was used.");
+				dialogText += "<br><br>";
+				dialogText += tr("The file that was being edited at that time has been restored.");
+				dialogText += "<br><br>";
+				dialogText += tr("Warning: if you want to keep the restored file, you have to save it, otherwise it will be definitively lost.");
+
+				auto autoSaveDialog = new QMessageBox{QMessageBox::Warning,
+				                                      tr("Recovering from a crash"),
+				                                      dialogText,
+				                                      QMessageBox::Ok,
+				                                      this->statesUi
+				                                     };
+				autoSaveDialog->exec();
+
+				return;
+			}
+		}
+	}
+
+	// Otherwise, check if the application was given a file as argument
+	auto args = QApplication::arguments();
+	if (args.count() > 1)
+	{
+		QFileInfo file{args.at(1)};
+
+		// Only try to load if the argument actually refers to an existing file
+		if (file.isFile() == true)
+		{
+			QString initialFilePath = file.absoluteFilePath();
+
+			// Try to load file
+			bool success = this->loadMachineFromFileAndDisplayMessages(initialFilePath);
+
+			if (success == true)
+			{
+				// Update status
+				auto machineStatus = machineManager->getMachineStatus();
+				machineStatus->setSaveFilePath(initialFilePath);
+				machineStatus->markAsSaved();
+
+				return;
+			}
+		}
+	}
+
+	// If no file was loaded at all, generate a new FSM
+	this->generateNewFsm();
+}
+
+/**
+ * @brief Displays a list of error messages in a modal window.
+ *
+ * @param errorTitle Title to display above errors list.
+ * @param errorList  List of error messages to display.
+ */
+void StateS::displayErrorMessages(const QString& errorTitle, const QList<QString>& errorList)
+{
+	auto errorDialog = new ErrorDisplayDialog{errorTitle, errorList, this->statesUi};
+	connect(errorDialog, &ErrorDisplayDialog::accepted, errorDialog, &ErrorDisplayDialog::deleteLater);
+
+	errorDialog->open();
+}
+
+/**
+ * @brief Displays a single error message in a modal window.
+ *
+ * @param errorTitle Title to display above error message.
+ * @param error      Error message to display.
+ */
+void StateS::displayErrorMessage(const QString& errorTitle, const QString& error)
+{
+	auto errorDialog = new ErrorDisplayDialog{errorTitle, error, this->statesUi};
+	connect(errorDialog, &ErrorDisplayDialog::accepted, errorDialog, &ErrorDisplayDialog::deleteLater);
+
+	errorDialog->open();
+}
+
+/**
+ * @brief Loads the machine whose path is provided, and
+ *        displays error and warning messages if any.
+ *
+ * @param path Path of the file to load.
+ *
+ * @return true if the function was able to load a machine
+ *         (even if there were errors), false if the file
+ *         couldn't be read or wasn't a valid StateS machine.
+ */
+bool StateS::loadMachineFromFileAndDisplayMessages(const QString& path)
+{
+	QFileInfo fileInfo{path};
 	QList<QString> issues;
 
 	if (fileInfo.exists() == false)
 	{
 		issues.append(tr("Error!") + " " + tr("StateS couldn't find the selected file."));
 		this->displayErrorMessages(tr("Issues occured reading the file. StateS was unable to load machine."), issues);
-		return;
+		return false;
 	}
 
 	if ( (fileInfo.permissions() & QFileDevice::ReadUser) == 0)
@@ -203,7 +525,7 @@ void StateS::loadMachine(const QString& path)
 		issues.append(tr("Error!") + " " + tr("StateS couldn't read the selected file."));
 		issues.append("    " + tr("Please check file permissions and make sure you have enough privileges to read it."));
 		this->displayErrorMessages(tr("Issues occured reading the file. StateS was unable to load machine."), issues);
-		return;
+		return false;
 	}
 
 	if ( (fileInfo.permissions() & QFileDevice::WriteUser) == 0)
@@ -267,7 +589,7 @@ void StateS::loadMachine(const QString& path)
 		}
 
 		this->displayErrorMessages(tr("Issues occured reading the file. StateS was unable to load machine."), issues);
-		return;
+		return false;
 	}
 
 	// Parse and check for warnings
@@ -308,181 +630,33 @@ void StateS::loadMachine(const QString& path)
 		this->displayErrorMessages(tr("Issues occured reading the file. StateS still managed to load machine."), issues);
 	}
 
-	// Update machine
-	machineManager->clearMachine();
+	// Load new machine
+	if (machineManager->getMachine() != nullptr)
+	{
+		machineManager->clearMachine();
+	}
 	machineManager->setMachine(parser->getMachine(), parser->getGraphicMachineConfiguration());
 	this->statesUi->setView(parser->getViewConfiguration());
 
-	// Update status
+	return true;
+}
+
+/**
+ * @brief This function is called when the auto-save is
+ *        no longer required: stop the auto-save timer,
+ *        delete the auto-save file and clear the
+ *        auto-save memory in the status.
+ */
+void StateS::discardAutoSaveFile()
+{
+	this->autoSaveTimer->stop();
+
 	auto machineStatus = machineManager->getMachineStatus();
-	machineStatus->setHasSaveFile(true);
-	machineStatus->setUnsavedFlag(false);
-	machineStatus->setSaveFilePath(path);
-}
-
-/**
- * @brief StateS::saveCurrentMachine
- * Saves the current machine to a specified file.
- * This is the 'Save as' action.
- * @param path
- * Path of file to save to.
- */
-void StateS::saveCurrentMachine(const QString& path)
-{
-	if (machineManager->getMachine() != nullptr)
+	if (machineStatus->getHasAutoSaveFile() == true)
 	{
-		bool fileOk = false;
+		QFile oldSave{machineStatus->getAutoSaveFilePath()};
+		oldSave.remove();
 
-		QFileInfo file(path);
-		if ( (file.exists()) && ( (file.permissions() & QFileDevice::WriteUser) != 0) )
-		{
-			fileOk = true;
-		}
-		else if ( (! file.exists()) && (file.absoluteDir().exists()) )
-		{
-			fileOk = true;
-		}
-
-		if (fileOk)
-		{
-			auto machineStatus = machineManager->getMachineStatus();
-			machineStatus->setHasSaveFile(true);
-			machineStatus->setSaveFilePath(path);
-			this->saveCurrentMachineInCurrentFile();
-		}
+		machineStatus->clearAutoSave();
 	}
-}
-
-/**
- * @brief StateS::saveCurrentMachineInCurrentFile
- * Saves the current machine to currently registered save file.
- * This is the 'Save' action.
- */
-void StateS::saveCurrentMachineInCurrentFile()
-{
-	if (machineManager->getMachine() == nullptr)
-		return;
-
-	auto saveManager = XmlImportExportBuilder::buildMachineWriterForSaveFile(this->statesUi->getView());
-
-	try
-	{
-		saveManager->writeMachineToFile(); // Throws StatesException
-
-		machineManager->getMachineStatus()->setUnsavedFlag(false);
-	}
-	catch (const StatesException& e)
-	{
-		if (e.getCause() == StatesException::Cause_t::file_error)
-		{
-			this->displayErrorMessage(tr("Unable to save file."), QString(e.what()));
-		}
-		else
-		{
-			throw;
-		}
-	}
-}
-
-/////
-/// Private functions
-
-/**
- * @brief StateS::launchUi
- * Function called to build and display main UI.
- */
-void StateS::launchUi()
-{
-	// Build main UI
-	this->statesUi = new StatesUi();
-	connect(this->statesUi, &StatesUi::newFsmRequestEvent,                   this, &StateS::generateNewFsm);
-	connect(this->statesUi, &StatesUi::clearMachineRequestEvent,             this, &StateS::clearMachine);
-	connect(this->statesUi, &StatesUi::loadMachineRequestEvent,              this, &StateS::loadMachine);
-	connect(this->statesUi, &StatesUi::saveMachineRequestEvent,              this, &StateS::saveCurrentMachine);
-	connect(this->statesUi, &StatesUi::saveMachineInCurrentFileRequestEvent, this, &StateS::saveCurrentMachineInCurrentFile);
-
-	// Set UI geometry
-	if (StateS::hasSetting("MainWindowGeometry") == true)
-	{
-		this->statesUi->restoreGeometry(StateS::retrieveSetting("MainWindowGeometry").toByteArray());
-	}
-	else
-	{
-		// Set main window default size and position
-		QSize screenSize = QGuiApplication::primaryScreen()->size();
-
-		// Set the window to cover 85% of the screen
-		this->statesUi->resize(85*screenSize/100);
-
-		// Center window (does not work on Wayland)
-		this->statesUi->move((screenSize.width()  - this->statesUi->width() )/2,
-		                     (screenSize.height() - this->statesUi->height())/2
-		                    );
-	}
-
-	// Set initial machine
-	if (this->initialFilePath.isEmpty() == false)
-	{
-		this->loadMachine(this->initialFilePath);
-		this->initialFilePath.clear();
-	}
-	else
-	{
-		this->generateNewFsm();
-	}
-
-	// Display UI
-	this->statesUi->show();
-}
-
-/**
- * @brief StateS::displayErrorMessages
- * Displays a list of error messages in a modal window.
- * @param errorTitle
- * Tite to display above errors list.
- * @param errorList
- * List of error messages to display.
- */
-void StateS::displayErrorMessages(const QString& errorTitle, const QList<QString>& errorList)
-{
-	QWidget* parent = nullptr;
-	if (this->statesUi != nullptr)
-	{
-		parent = this->statesUi;
-	}
-	else if (this->languageSelectionWindow != nullptr)
-	{
-		parent = this->languageSelectionWindow;
-	}
-
-	ErrorDisplayDialog* errorDialog = new ErrorDisplayDialog(errorTitle, errorList, parent);
-	connect(errorDialog, &ErrorDisplayDialog::accepted, errorDialog, &ErrorDisplayDialog::deleteLater);
-
-	errorDialog->open();
-}
-
-/**
- * @brief StateS::displayErrorMessage
- * Displays a single error message in a modal window.
- * @param errorTitle
- * Tite to display above error message.
- * @param error
- * Error message to display.
- */
-void StateS::displayErrorMessage(const QString& errorTitle, const QString& error)
-{
-	QWidget* parent = nullptr;
-	if (this->statesUi != nullptr)
-	{
-		parent = this->statesUi;
-	}
-	else if (this->languageSelectionWindow != nullptr)
-	{
-		parent = this->languageSelectionWindow;
-	}
-
-	ErrorDisplayDialog* errorDialog = new ErrorDisplayDialog(errorTitle, error, parent);
-	connect(errorDialog, &ErrorDisplayDialog::accepted, errorDialog, &ErrorDisplayDialog::deleteLater);
-
-	errorDialog->open();
 }

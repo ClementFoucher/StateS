@@ -31,7 +31,6 @@
 #include "states.h"
 #include "machinemanager.h"
 #include "machine.h"
-#include "machinestatus.h"
 #include "viewconfiguration.h"
 #include "machineactuatorcomponent.h"
 #include "variable.h"
@@ -47,9 +46,9 @@ MachineXmlWriter::MachineXmlWriter(WriteMode_t mode, std::shared_ptr<const ViewC
 	this->viewConfiguration = viewConfiguration;
 }
 
-void MachineXmlWriter::writeMachineToFile() // Throws StatesException
+void MachineXmlWriter::writeMachineToFile(const QString& saveFileFullPath) // Throws StatesException
 {
-	this->createSaveFile(); // Throws StatesException
+	this->createSaveFile(saveFileFullPath); // Throws StatesException
 	this->writeMachineToStream();
 	this->finalizeSaveFile();
 }
@@ -369,24 +368,27 @@ void MachineXmlWriter::writeEquation(std::shared_ptr<const Equation> equation)
 	this->stream->writeEndElement(); // Equation
 }
 
-void MachineXmlWriter::createSaveFile() // Throws StatesException
+void MachineXmlWriter::createSaveFile(const QString& saveFileFullPath) // Throws StatesException
 {
-	auto machineStatus = machineManager->getMachineStatus();
-	QFileInfo fileInfo(machineStatus->getSaveFileFullPath());
+	QFileInfo fileInfo{saveFileFullPath};
 	if ( (fileInfo.exists() == true) && (fileInfo.isWritable() == false) ) // Replace existing file
 	{
-		throw StatesException("MachineXmlWriter", StatesException::Cause_t::file_error, tr("Unable to replace existing file: permission denied. Check if the file is writable and you have appropriate rights."));
+		throw StatesException{"MachineXmlWriter", StatesException::Cause_t::file_error, tr("Unable to replace the existing file: permission denied. Check if the file is writable and that you have appropriate rights.")};
 	}
 	else if (fileInfo.absoluteDir().exists() == false)
 	{
-		throw StatesException("MachineXmlWriter", StatesException::Cause_t::file_error, tr("Specified directory doesn't exist."));
+		bool result = fileInfo.absoluteDir().mkpath(".");
+		if (result == false)
+		{
+			throw StatesException{"MachineXmlWriter", StatesException::Cause_t::file_error, tr("The specified directory doesn't exist and StateS was unable to create it.")};
+		}
 	}
 
-	this->file = std::make_unique<QFile>(machineStatus->getSaveFileFullPath());
+	this->file = std::make_unique<QFile>(saveFileFullPath);
 	bool fileOpened = file->open(QIODevice::WriteOnly);
 	if (fileOpened == false)
 	{
-		throw StatesException("MachineXmlWriter", StatesException::Cause_t::file_error, tr("Unable to open file in write mode."));
+		throw StatesException{"MachineXmlWriter", StatesException::Cause_t::file_error, tr("Unable to open the file in write mode.")};
 	}
 
 	this->stream = std::make_shared<QXmlStreamWriter>(this->file.get());

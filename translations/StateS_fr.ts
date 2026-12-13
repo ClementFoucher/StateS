@@ -2529,18 +2529,18 @@
 <context>
     <name>MachineXmlWriter</name>
     <message>
-        <location filename="../src/machine/xml/machinexmlwriter.cpp" line="378"/>
-        <source>Unable to replace existing file: permission denied. Check if the file is writable and you have appropriate rights.</source>
+        <location filename="../src/machine/xml/machinexmlwriter.cpp" line="376"/>
+        <source>Unable to replace the existing file: permission denied. Check if the file is writable and that you have appropriate rights.</source>
         <translation>Impossible de remplacer le fichier existant : autorisation refusée. Vérifiez que le fichier est accessible en écriture et que vous disposez des droits appropriés.</translation>
     </message>
     <message>
-        <location filename="../src/machine/xml/machinexmlwriter.cpp" line="382"/>
-        <source>Specified directory doesn&apos;t exist.</source>
-        <translation>Le dossier spécifié n&apos;existe pas.</translation>
+        <location filename="../src/machine/xml/machinexmlwriter.cpp" line="383"/>
+        <source>The specified directory doesn&apos;t exist and StateS was unable to create it.</source>
+        <translation>Le dossier demandé n&apos;existe pas et StateS n&apos;a pas réussi à le créer.</translation>
     </message>
     <message>
-        <location filename="../src/machine/xml/machinexmlwriter.cpp" line="389"/>
-        <source>Unable to open file in write mode.</source>
+        <location filename="../src/machine/xml/machinexmlwriter.cpp" line="391"/>
+        <source>Unable to open the file in write mode.</source>
         <translation>Impossible d&apos;ouvrir le fichier en écriture.</translation>
     </message>
 </context>
@@ -2684,49 +2684,49 @@
 <context>
     <name>ResourceBar</name>
     <message>
-        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="137"/>
-        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="188"/>
-        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="201"/>
+        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="136"/>
+        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="187"/>
+        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="200"/>
         <source>Editor</source>
         <translation>Éditeur</translation>
     </message>
     <message>
-        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="189"/>
-        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="202"/>
+        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="188"/>
+        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="201"/>
         <source>Simulator</source>
         <translation>Simulateur</translation>
     </message>
     <message>
-        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="191"/>
-        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="204"/>
+        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="190"/>
+        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="203"/>
         <source>About</source>
         <translation>À propos</translation>
     </message>
     <message>
-        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="79"/>
+        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="78"/>
         <source>State</source>
         <translation>État</translation>
     </message>
     <message>
-        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="90"/>
+        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="87"/>
         <source>Transition</source>
         <translation>Transition</translation>
     </message>
     <message>
-        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="190"/>
-        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="203"/>
+        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="189"/>
+        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="202"/>
         <source>Verifier</source>
         <translation>Vérificateur</translation>
     </message>
     <message>
-        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="186"/>
-        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="199"/>
+        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="185"/>
+        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="198"/>
         <source>Hints</source>
         <translation>Astuces</translation>
     </message>
     <message>
-        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="187"/>
-        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="200"/>
+        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="186"/>
+        <location filename="../src/ui/resource_bar/resourcebar.cpp" line="199"/>
         <source>Machine</source>
         <translation>Machine</translation>
     </message>
@@ -3012,136 +3012,168 @@
 <context>
     <name>StateS</name>
     <message>
-        <location filename="../src/core/states.cpp" line="196"/>
-        <location filename="../src/core/states.cpp" line="203"/>
         <location filename="../src/core/states.cpp" line="238"/>
+        <source>You don&apos;t have the rights for overwriting this file.</source>
+        <translation>Vous n&apos;avez pas les droits requis pour écraser ce fichier.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/states.cpp" line="249"/>
+        <source>Unable to create the directorie(s) required for the provided path.</source>
+        <translation>Impossile de créer le(s) dossier(s) requis pour le chemin demandé.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/states.cpp" line="425"/>
+        <source>StateS detected it crashed the last time it was used.</source>
+        <translation>StateS a détecté qu&apos;il a planté la dernière fois qu&apos;il a été utilisé.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/states.cpp" line="427"/>
+        <source>The file that was being edited at that time has been restored.</source>
+        <translation>Le fichier qui était en cours d&apos;édition à ce moment là a été restauré.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/states.cpp" line="429"/>
+        <source>Warning: if you want to keep the restored file, you have to save it, otherwise it will be definitively lost.</source>
+        <translation>Attention: si vous voulez conserver le fichier restauré, vous devez le sauvegarder, sinon il sera définitivement perdu.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/states.cpp" line="432"/>
+        <source>Recovering from a crash</source>
+        <translation>Restauration après un plantage</translation>
+    </message>
+    <message>
+        <location filename="../src/core/states.cpp" line="519"/>
+        <location filename="../src/core/states.cpp" line="526"/>
+        <location filename="../src/core/states.cpp" line="561"/>
         <source>Error!</source>
         <translation>Erreur !</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="196"/>
+        <location filename="../src/core/states.cpp" line="519"/>
         <source>StateS couldn&apos;t find the selected file.</source>
         <translation>StateS n&apos;a pas trouvé le fichier sélectionné.</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="197"/>
-        <location filename="../src/core/states.cpp" line="205"/>
-        <location filename="../src/core/states.cpp" line="269"/>
+        <location filename="../src/core/states.cpp" line="520"/>
+        <location filename="../src/core/states.cpp" line="528"/>
+        <location filename="../src/core/states.cpp" line="592"/>
         <source>Issues occured reading the file. StateS was unable to load machine.</source>
         <translation>Des erreurs ont été rencontrées lors de la lecture du fichier. StateS n&apos;a pas été en mesure de charger la machine.</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="203"/>
-        <location filename="../src/core/states.cpp" line="238"/>
+        <location filename="../src/core/states.cpp" line="526"/>
+        <location filename="../src/core/states.cpp" line="561"/>
         <source>StateS couldn&apos;t read the selected file.</source>
         <translation>StateS n&apos;a pas pu lire le fichier sélectionné.</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="204"/>
+        <location filename="../src/core/states.cpp" line="527"/>
         <source>Please check file permissions and make sure you have enough privileges to read it.</source>
         <translation>Vérifiez les permissions du fichier et assurez-vous que vos droits utilisateur sont suffisants pour le lire.</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="211"/>
+        <location filename="../src/core/states.cpp" line="534"/>
         <source>Warning!</source>
         <translation>Attention !</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="211"/>
+        <location filename="../src/core/states.cpp" line="534"/>
         <source>This file seems to be read only. You may not be able to save your changes.</source>
         <translation>Ce fichier semble être en lecture seule. Vous risquez de ne pas pouvoir enregistrer vos modifications.</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="212"/>
+        <location filename="../src/core/states.cpp" line="535"/>
         <source>If you encounter an error when saving, try using &quot;save as&quot; instead of &quot;save&quot;.</source>
         <translation>Si vous rencontrez une erreur en enregistrant, essayez d&apos;utiliser &quot;enregistrer sous&quot; plutôt que &quot;enregistrer&quot;.</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="242"/>
+        <location filename="../src/core/states.cpp" line="565"/>
         <source>While this file seems to be a valid StateS save, StateS was unable to read the file content.</source>
         <translation>Bien que ce fichier semble être une sauvegarde StateS valide, StateS n&apos;a pas été en mesure de lire le contenu du fichier.</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="247"/>
+        <location filename="../src/core/states.cpp" line="570"/>
         <source>The file may have been altered or is not a StateS save.</source>
         <translation>Ce fichier peut avoir été altéré ou n&apos;est pas une sauvegarde StateS.</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="252"/>
+        <location filename="../src/core/states.cpp" line="575"/>
         <source>This file has been created with a newer version of StateS and is probably incompatible with this version.</source>
         <translation>Ce fichier a été créé avec une version de StateS plus récente et est probablement incompatible avec cette version.</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="253"/>
-        <location filename="../src/core/states.cpp" line="289"/>
+        <location filename="../src/core/states.cpp" line="576"/>
+        <location filename="../src/core/states.cpp" line="612"/>
         <source>Please use a newer version of StateS to open this file.</source>
         <translation>Merci d&apos;utiliser une version de StateS plus récente pour ouvrir ce fichier.</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="254"/>
-        <location filename="../src/core/states.cpp" line="260"/>
-        <location filename="../src/core/states.cpp" line="290"/>
-        <location filename="../src/core/states.cpp" line="298"/>
+        <location filename="../src/core/states.cpp" line="577"/>
+        <location filename="../src/core/states.cpp" line="583"/>
+        <location filename="../src/core/states.cpp" line="613"/>
+        <location filename="../src/core/states.cpp" line="621"/>
         <source>File version:</source>
         <translation>Version du fichier :</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="254"/>
-        <location filename="../src/core/states.cpp" line="260"/>
-        <location filename="../src/core/states.cpp" line="290"/>
-        <location filename="../src/core/states.cpp" line="298"/>
+        <location filename="../src/core/states.cpp" line="577"/>
+        <location filename="../src/core/states.cpp" line="583"/>
+        <location filename="../src/core/states.cpp" line="613"/>
+        <location filename="../src/core/states.cpp" line="621"/>
         <source>StateS version:</source>
         <translation>Version de StateS :</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="259"/>
+        <location filename="../src/core/states.cpp" line="582"/>
         <source>This file has been created with an ancient version of StateS and is probably incompatible with this version.</source>
         <translation>Ce fichier a été créé avec une version de StateS plus ancienne et est problablement incompatible avec cette version.</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="266"/>
+        <location filename="../src/core/states.cpp" line="589"/>
         <source>This file does not seems to be a StateS save.</source>
         <translation>Ce fichier ne semble pas être une sauvegarde StateS.</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="286"/>
-        <location filename="../src/core/states.cpp" line="295"/>
+        <location filename="../src/core/states.cpp" line="609"/>
+        <location filename="../src/core/states.cpp" line="618"/>
         <source>Warning:</source>
         <translation>Attention :</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="286"/>
-        <location filename="../src/core/states.cpp" line="295"/>
+        <location filename="../src/core/states.cpp" line="609"/>
+        <location filename="../src/core/states.cpp" line="618"/>
         <source>version mismatch.</source>
         <translation>version différente.</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="287"/>
+        <location filename="../src/core/states.cpp" line="610"/>
         <source>This file has been created with a newer version of StateS.</source>
         <translation>Ce fichier a été créé avec une version de StateS plus récente.</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="288"/>
+        <location filename="../src/core/states.cpp" line="611"/>
         <source>The issues below may be due to features that were not yet implemented in your version.</source>
         <translation>Les problèmes ci-dessous peuvent être dus à des fonctionnalités qui n&apos;étaient pas encore implémentées dans votre version.</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="296"/>
+        <location filename="../src/core/states.cpp" line="619"/>
         <source>This file has been created with an ancient version of StateS.</source>
         <translation>Ce fichier a été créé avec une version de StateS plus ancienne.</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="297"/>
+        <location filename="../src/core/states.cpp" line="620"/>
         <source>The issues below may be due to old features that were changed or removed in your version.</source>
         <translation>Les problèmes ci-dessous peuvent être dus à des fonctionnalités qui ont été modifiées ou supprimées dans votre version.</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="308"/>
+        <location filename="../src/core/states.cpp" line="631"/>
         <source>Issues occured reading the file. StateS still managed to load machine.</source>
         <translation>Des problèmes ont été rencontrés lors de la lecture du fichier. StateS est tout de même parvenu à charger la machine.</translation>
     </message>
     <message>
-        <location filename="../src/core/states.cpp" line="378"/>
+        <location filename="../src/core/states.cpp" line="238"/>
+        <location filename="../src/core/states.cpp" line="249"/>
+        <location filename="../src/core/states.cpp" line="286"/>
         <source>Unable to save file.</source>
         <translation>Impossible de sauvegarder le fichier.</translation>
     </message>
@@ -3165,37 +3197,37 @@
 <context>
     <name>StatesUi</name>
     <message>
-        <location filename="../src/ui/statesui.cpp" line="285"/>
+        <location filename="../src/ui/statesui.cpp" line="283"/>
         <source>Save machine</source>
         <translation>Enregistrer la machine</translation>
     </message>
     <message>
-        <location filename="../src/ui/statesui.cpp" line="307"/>
+        <location filename="../src/ui/statesui.cpp" line="305"/>
         <source>Load machine</source>
         <translation>Charger une machine</translation>
     </message>
     <message>
-        <location filename="../src/ui/statesui.cpp" line="596"/>
+        <location filename="../src/ui/statesui.cpp" line="594"/>
         <source>User confirmation needed</source>
         <translation>Confirmation de l&apos;utilisateur requise</translation>
     </message>
     <message>
-        <location filename="../src/ui/statesui.cpp" line="321"/>
+        <location filename="../src/ui/statesui.cpp" line="319"/>
         <source>Clear current machine?</source>
         <translation>Effacer la machine courante ?</translation>
     </message>
     <message>
-        <location filename="../src/ui/statesui.cpp" line="331"/>
+        <location filename="../src/ui/statesui.cpp" line="329"/>
         <source>Delete current machine?</source>
         <translation>Supprimer la machine courante ?</translation>
     </message>
     <message>
-        <location filename="../src/ui/statesui.cpp" line="597"/>
+        <location filename="../src/ui/statesui.cpp" line="595"/>
         <source>Unsaved changes will be lost.</source>
         <translation>Les changements non enregistrés seront perdus.</translation>
     </message>
     <message>
-        <location filename="../src/ui/statesui.cpp" line="563"/>
+        <location filename="../src/ui/statesui.cpp" line="561"/>
         <source>Unsaved machine</source>
         <translation>Machine non enregistrée</translation>
     </message>
@@ -3215,7 +3247,7 @@
         <translation>?</translation>
     </message>
     <message>
-        <location filename="../src/ui/statesui.cpp" line="300"/>
+        <location filename="../src/ui/statesui.cpp" line="298"/>
         <source>Discard current machine?</source>
         <translation>Abandonner la machine courante ?</translation>
     </message>
@@ -3225,9 +3257,9 @@
         <translation>Machine</translation>
     </message>
     <message>
-        <location filename="../src/ui/statesui.cpp" line="446"/>
-        <location filename="../src/ui/statesui.cpp" line="456"/>
-        <location filename="../src/ui/statesui.cpp" line="485"/>
+        <location filename="../src/ui/statesui.cpp" line="444"/>
+        <location filename="../src/ui/statesui.cpp" line="454"/>
+        <location filename="../src/ui/statesui.cpp" line="483"/>
         <source>Timeline</source>
         <translation>Chronogramme</translation>
     </message>

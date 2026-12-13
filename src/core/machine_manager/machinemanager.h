@@ -31,10 +31,10 @@
 // StateS
 #include "componentid.h"
 #include "undoredomanager.h"
+#include "machinestatus.h"
 class Machine;
 class GraphicMachine;
 class SimulatedMachine;
-class MachineStatus;
 class MachineBuilder;
 class MachineSimulator;
 class GraphicAttributes;
@@ -105,6 +105,7 @@ public:
 private slots:
 	// Undo/redo
 	void freshMachineAvailableFromUndoRedo(std::shared_ptr<Machine> updatedMachine, std::shared_ptr<GraphicAttributes> updatedGraphicAttributes);
+	void undoStackCleanStateChangeEventHandler(bool clean);
 	void machineUnsavedFlagChangedEventHandler();
 
 	void componentDeletedEventHandler(ComponentId componentId);
@@ -137,6 +138,9 @@ signals:
 	void undoActionAvailabilityChangedEvent(bool undoAvailable);
 	void redoActionAvailabilityChangedEvent(bool redoAvailable);
 
+	void machineEditedEvent();
+	void machineUneditedEvent();
+
 	///
 	// Machine events propagated by the manager so that connections can be rerouted in one place when machine changes
 
@@ -147,18 +151,18 @@ signals:
 	// Object variables
 private:
 	// Holders
-	std::shared_ptr<Machine>          machine;
-	std::shared_ptr<MachineStatus>    machineStatus;
-	std::shared_ptr<MachineBuilder>   machineBuilder;
-	std::shared_ptr<GraphicMachine>   graphicMachine;
-	std::shared_ptr<MachineSimulator> machineSimulator;
+	std::shared_ptr<Machine>          machine         {};
+	std::shared_ptr<MachineStatus>    machineStatus   {std::make_shared<MachineStatus>()};
+	std::shared_ptr<MachineBuilder>   machineBuilder  {};
+	std::shared_ptr<GraphicMachine>   graphicMachine  {};
+	std::shared_ptr<MachineSimulator> machineSimulator{};
 
 	// Undo/redo
-	std::unique_ptr<UndoRedoManager> undoRedoManager;
-	bool undoRedoMode = false;
+	std::unique_ptr<UndoRedoManager> undoRedoManager{std::make_unique<UndoRedoManager>()};
+	bool undoRedoMode{false};
 
 	// Interface
-	InterfaceMode_t currentInterfaceMode = InterfaceMode_t::editMode;
+	InterfaceMode_t currentInterfaceMode{InterfaceMode_t::editMode};
 
 };
 

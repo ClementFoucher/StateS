@@ -1,5 +1,5 @@
 /*
- * Copyright © 2020-2025 Clément Foucher
+ * Copyright © 2020-2026 Clément Foucher
  *
  * Distributed under the GNU GPL v2. For full terms see the file LICENSE.txt.
  *
@@ -23,17 +23,14 @@
 #include "undoredomanager.h"
 
 // StateS
-#include "machinemanager.h"
-#include "machine.h"
 #include "diffundocommand.h"
-#include "machinestatus.h"
 
 
 UndoRedoManager::UndoRedoManager()
 {
-	connect(&this->undoStack, &QUndoStack::cleanChanged,   this, &UndoRedoManager::undoStackCleanStateChangeEventHandler);
-	connect(&this->undoStack, &QUndoStack::canUndoChanged, this, &UndoRedoManager::undoActionAvailabilityChangeEvent);
-	connect(&this->undoStack, &QUndoStack::canRedoChanged, this, &UndoRedoManager::redoActionAvailabilityChangeEvent);
+	connect(&this->undoStack, &QUndoStack::cleanChanged,   this, &UndoRedoManager::undoStackCleanStateChangedEvent);
+	connect(&this->undoStack, &QUndoStack::canUndoChanged, this, &UndoRedoManager::undoActionAvailabilityChangedEvent);
+	connect(&this->undoStack, &QUndoStack::canRedoChanged, this, &UndoRedoManager::redoActionAvailabilityChangedEvent);
 }
 
 void UndoRedoManager::undo()
@@ -73,7 +70,7 @@ void UndoRedoManager::addUndoCommand(StatesUndoCommand* undoCommand)
 
 void UndoRedoManager::buildAndAddDiffUndoCommand(const QString& undoDescription)
 {
-	DiffUndoCommand* undoCommand = new DiffUndoCommand(undoDescription);
+	auto undoCommand = new DiffUndoCommand{undoDescription};
 
 	connect(undoCommand, &DiffUndoCommand::applyUndoRedo, this, &UndoRedoManager::freshMachineAvailableEvent);
 	this->addUndoCommand(undoCommand);
@@ -88,10 +85,4 @@ void UndoRedoManager::notifyMachineReplaced()
 {
 	this->undoStack.clear();
 	DiffUndoCommand::clearXmlRepresentation();
-}
-
-void UndoRedoManager::undoStackCleanStateChangeEventHandler(bool clean)
-{
-	auto machineStatus = machineManager->getMachineStatus();
-	machineStatus->setUnsavedFlag(!clean);
 }

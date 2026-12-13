@@ -63,16 +63,14 @@ public:
 signals:
 	void freshMachineAvailableEvent(std::shared_ptr<Machine> machine, std::shared_ptr<GraphicAttributes> machineConfiguration);
 
-	void undoActionAvailabilityChangeEvent(bool undoAvailable);
-	void redoActionAvailabilityChangeEvent(bool redoAvailable);
-
-private slots:
-	void undoStackCleanStateChangeEventHandler(bool clean);
+	void undoActionAvailabilityChangedEvent(bool undoAvailable);
+	void redoActionAvailabilityChangedEvent(bool redoAvailable);
+	void undoStackCleanStateChangedEvent(bool clean);
 
 	/////
 	// Object variables
 private:
-	QUndoStack undoStack;
+	QUndoStack undoStack{};
 
 };
 

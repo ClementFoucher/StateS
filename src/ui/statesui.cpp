@@ -267,18 +267,16 @@ void StatesUi::beginSaveAsProcedure()
 
 	auto machineStatus = machineManager->getMachineStatus();
 
-	QString filePath;
+	QString filePath{machineStatus->getSaveFolderPath()};
 	QString fileName;
 	if (machineStatus->getHasSaveFile() == true)
 	{
-		// If machine already has a save file, use it
-		filePath = machineStatus->getSaveFileFolderPath();
+		// If machine already has a save file, use its name
 		fileName = machineStatus->getSaveFileName();
 	}
 	else
 	{
-		// Otherwise, use save/load path with machine name as file name
-		filePath = machineStatus->getSaveLoadFolderPath();
+		// Otherwise, use machine name as file name
 		fileName = machine->getName();
 	}
 
@@ -305,7 +303,7 @@ void StatesUi::beginLoadProcedure()
 
 		auto finalFilePath = QFileDialog::getOpenFileName(this,
 		                                                  tr("Load machine"),
-		                                                  machineStatus->getSaveLoadFolderPath(),
+		                                                  machineStatus->getSaveFolderPath(),
 		                                                  "*.SfsmS"
 		                                                 );
 
@@ -564,7 +562,7 @@ void StatesUi::updateTitle()
 		}
 		else
 		{
-			title = "StateS — " + machineStatus->getSaveFileFullPath();
+			title = "StateS — " + machineStatus->getSaveFilePath();
 		}
 
 		if (machineStatus->getUnsavedFlag() == true)

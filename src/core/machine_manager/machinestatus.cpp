@@ -22,6 +22,9 @@
 // Current class header
 #include "machinestatus.h"
 
+// Qt
+#include <QStandardPaths>
+
 // StateS
 #include "states.h"
 
@@ -31,69 +34,122 @@
 
 MachineStatus::MachineStatus()
 {
-	if (StateS::hasSetting("SaveLoadPath") == true)
+	/////
+	// Retrieve folder paths from stored settings
+
+	if (StateS::hasSetting("SaveFolderPath") == true)
 	{
-		this->saveLoadFolderPath = QFileInfo(StateS::retrieveSetting("SaveLoadPath").toString());
+		this->saveFolderPath = QFileInfo{StateS::retrieveSetting("SaveFolderPath").toString()};
 	}
 
-	if (StateS::hasSetting("ImageExportPath") == true)
+	if (StateS::hasSetting("ImageExportFolderPath") == true)
 	{
-		this->imageExportFolderPath = QFileInfo(StateS::retrieveSetting("ImageExportPath").toString());
+		this->imageExportFolderPath = QFileInfo{StateS::retrieveSetting("ImageExportFolderPath").toString()};
 	}
 
-	if (StateS::hasSetting("VhdlExportPath") == true)
+	/////
+	// Check if there is an auto-save pending
+
+	if (StateS::hasSetting("AutoSaveFilePath") == true)
 	{
-		this->vhdlExportFolderPath = QFileInfo(StateS::retrieveSetting("VhdlExportPath").toString());
+		this->autoSaveFilePath = QFileInfo{StateS::retrieveSetting("AutoSaveFilePath").toString()};
+	}
+
+	/////
+	// Use a default path for auto-save file if no (or an incorrect) path was retrieved
+
+	if (this->autoSaveFilePath.isFile() == false)
+	{
+		this->autoSaveFilePath = QFileInfo{QStandardPaths::writableLocation(QStandardPaths::StateLocation) + "/" + "UnsavedMachine.SfsmS"};
 	}
 }
 
 /////
 // Mutators
 
-void MachineStatus::setUnsavedFlag(bool newUnsavedFlag)
+void MachineStatus::markAsNew()
 {
-	if (newUnsavedFlag != this->unsavedFlag)
+	this->saveFilePath = QFileInfo{};
+
+	this->autoSaveFilePath = QFileInfo{QStandardPaths::writableLocation(QStandardPaths::StateLocation) + "/" + "UnsavedMachine.SfsmS"};
+	this->autoSaveSettingStored = false;
+
+	if (this->unsavedFlag == true)
 	{
-		this->unsavedFlag = newUnsavedFlag;
-		emit unsavedFlagChangedEvent();
+		this->unsavedFlag = false;
+		emit this->unsavedFlagChangedEvent();
 	}
 }
 
-void MachineStatus::setHasSaveFile(bool newHasSaveFile)
+void MachineStatus::markAsSaved()
 {
-	this->hasSaveFile = newHasSaveFile;
+	if (this->unsavedFlag == false) return;
+
+
+	this->unsavedFlag = false;
+	emit this->unsavedFlagChangedEvent();
+}
+
+void MachineStatus::markAsEdited()
+{
+	if (this->unsavedFlag == true) return;
+
+
+	this->unsavedFlag = true;
+	emit this->unsavedFlagChangedEvent();
+}
+
+void MachineStatus::markAsAutoSaved()
+{
+	if (autoSaveSettingStored == true) return;
+
+	if (this->autoSaveFilePath.isFile() == false) return;
+
+
+	StateS::storeSetting("AutoSaveFilePath", this->autoSaveFilePath.absoluteFilePath());
+	this->autoSaveSettingStored = true;
+}
+
+void MachineStatus::clearAutoSave()
+{
+	StateS::removeSetting("AutoSaveFilePath");
+	this->autoSaveSettingStored = false;
 }
 
 void MachineStatus::setSaveFilePath(const QString& newPath)
 {
-	if (newPath == this->saveFilePath.path()) return;
+	QFileInfo newSavefile{newPath};
+	if (newSavefile.absoluteFilePath() == this->saveFilePath.absoluteFilePath()) return;
 
 
-	this->saveFilePath = QFileInfo(newPath);
-	this->setSaveLoadFolderPath(this->saveFilePath.absolutePath());
+	// Update file path
+	this->saveFilePath = newSavefile;
 
+	// Update folder path, if different
+	if (this->saveFilePath.absolutePath() != this->saveFolderPath.absoluteFilePath())
+	{
+		this->saveFolderPath = QFileInfo{this->saveFilePath.absolutePath()};
+
+		StateS::storeSetting("SaveFolderPath", this->saveFolderPath.absoluteFilePath());
+	}
+
+	// Update auto-save file name
+	this->autoSaveFilePath = QFileInfo{QStandardPaths::writableLocation(QStandardPaths::StateLocation) + "/" + this->saveFilePath.fileName()};
+	this->autoSaveSettingStored = false;
+
+	// Notify that save file path changed
 	emit this->saveFilePathChangedEvent();
-}
-
-void MachineStatus::setSaveLoadFolderPath(const QString& newPath)
-{
-	this->saveLoadFolderPath = QFileInfo(newPath);
-
-	StateS::storeSetting("SaveLoadPath", this->saveLoadFolderPath.absoluteFilePath());
 }
 
 void MachineStatus::setImageExportFolderPath(const QString& newPath)
 {
-	this->imageExportFolderPath = QFileInfo(newPath);
+	QFileInfo newExportPath{newPath};
+	if (newExportPath.absoluteFilePath() == this->imageExportFolderPath.absoluteFilePath()) return;
 
-	StateS::storeSetting("ImageExportPath", this->imageExportFolderPath.absoluteFilePath());
-}
 
-void MachineStatus::setVhdlExportFolderPath(const QString& newPath)
-{
-	this->vhdlExportFolderPath = QFileInfo(newPath);
+	this->imageExportFolderPath = newExportPath;
 
-	StateS::storeSetting("VhdlExportPath", this->vhdlExportFolderPath.absoluteFilePath());
+	StateS::storeSetting("ImageExportFolderPath", this->imageExportFolderPath.absoluteFilePath());
 }
 
 /////
@@ -106,17 +162,22 @@ bool MachineStatus::getUnsavedFlag() const
 
 bool MachineStatus::getHasSaveFile() const
 {
-	return this->hasSaveFile;
+	return this->saveFilePath.isFile();
 }
 
-QString MachineStatus::getSaveFileFullPath() const
+bool MachineStatus::getHasAutoSaveFile() const
+{
+	return this->autoSaveFilePath.isFile();
+}
+
+QString MachineStatus::getSaveFilePath() const
 {
 	return this->saveFilePath.absoluteFilePath();
 }
 
-QString MachineStatus::getSaveFileFolderPath() const
+QString MachineStatus::getSaveFolderPath() const
 {
-	return this->saveFilePath.path();
+	return this->saveFolderPath.absoluteFilePath();
 }
 
 QString MachineStatus::getSaveFileName() const
@@ -125,31 +186,12 @@ QString MachineStatus::getSaveFileName() const
 	return fullFileName.remove(".SfsmS");
 }
 
-QString MachineStatus::getSaveLoadFolderPath() const
+QString MachineStatus::getAutoSaveFilePath() const
 {
-	return this->saveLoadFolderPath.absoluteFilePath();
+	return this->autoSaveFilePath.absoluteFilePath();
 }
 
 QString MachineStatus::getImageExportFolderPath() const
 {
-	if (this->imageExportFolderPath.path().isEmpty() == false)
-	{
-		return this->imageExportFolderPath.absoluteFilePath();
-	}
-	else
-	{
-		return this->saveFilePath.path();
-	}
-}
-
-QString MachineStatus::getVhdlExportFolderPath() const
-{
-	if (this->vhdlExportFolderPath.path().isEmpty() == false)
-	{
-		return this->vhdlExportFolderPath.absoluteFilePath();
-	}
-	else
-	{
-		return this->saveFilePath.path();
-	}
+	return this->imageExportFolderPath.absoluteFilePath();
 }

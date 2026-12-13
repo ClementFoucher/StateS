@@ -45,17 +45,14 @@ std::unique_ptr<MachineManager> machineManager = std::make_unique<MachineManager
 /////
 // Constructors/destructors
 
-MachineManager::MachineManager() :
-	QObject()
+MachineManager::MachineManager()
 {
-	this->machineStatus   = std::make_shared<MachineStatus>();
-	this->undoRedoManager = std::make_unique<UndoRedoManager>();
-
 	connect(this->machineStatus.get(), &MachineStatus::unsavedFlagChangedEvent, this, &MachineManager::machineUnsavedFlagChangedEventHandler);
 
-	connect(this->undoRedoManager.get(), &UndoRedoManager::freshMachineAvailableEvent,        this, &MachineManager::freshMachineAvailableFromUndoRedo);
-	connect(this->undoRedoManager.get(), &UndoRedoManager::undoActionAvailabilityChangeEvent, this, &MachineManager::undoActionAvailabilityChangedEvent);
-	connect(this->undoRedoManager.get(), &UndoRedoManager::redoActionAvailabilityChangeEvent, this, &MachineManager::redoActionAvailabilityChangedEvent);
+	connect(this->undoRedoManager.get(), &UndoRedoManager::freshMachineAvailableEvent,         this, &MachineManager::freshMachineAvailableFromUndoRedo);
+	connect(this->undoRedoManager.get(), &UndoRedoManager::undoStackCleanStateChangedEvent,    this, &MachineManager::undoStackCleanStateChangeEventHandler);
+	connect(this->undoRedoManager.get(), &UndoRedoManager::undoActionAvailabilityChangedEvent, this, &MachineManager::undoActionAvailabilityChangedEvent);
+	connect(this->undoRedoManager.get(), &UndoRedoManager::redoActionAvailabilityChangedEvent, this, &MachineManager::redoActionAvailabilityChangedEvent);
 }
 
 MachineManager::~MachineManager()
@@ -74,9 +71,10 @@ MachineManager::~MachineManager()
 		disconnect(this->machine.get(), &Machine::componentDeletedEvent, this, &MachineManager::componentDeletedEventHandler);
 	}
 
-	disconnect(this->undoRedoManager.get(), &UndoRedoManager::freshMachineAvailableEvent,        this, &MachineManager::freshMachineAvailableFromUndoRedo);
-	disconnect(this->undoRedoManager.get(), &UndoRedoManager::undoActionAvailabilityChangeEvent, this, &MachineManager::undoActionAvailabilityChangedEvent);
-	disconnect(this->undoRedoManager.get(), &UndoRedoManager::redoActionAvailabilityChangeEvent, this, &MachineManager::redoActionAvailabilityChangedEvent);
+	disconnect(this->undoRedoManager.get(), &UndoRedoManager::freshMachineAvailableEvent,         this, &MachineManager::freshMachineAvailableFromUndoRedo);
+	disconnect(this->undoRedoManager.get(), &UndoRedoManager::undoStackCleanStateChangedEvent,    this, &MachineManager::undoStackCleanStateChangeEventHandler);
+	disconnect(this->undoRedoManager.get(), &UndoRedoManager::undoActionAvailabilityChangedEvent, this, &MachineManager::undoActionAvailabilityChangedEvent);
+	disconnect(this->undoRedoManager.get(), &UndoRedoManager::redoActionAvailabilityChangedEvent, this, &MachineManager::redoActionAvailabilityChangedEvent);
 
 	disconnect(this->machineStatus.get(), &MachineStatus::unsavedFlagChangedEvent, this, &MachineManager::machineUnsavedFlagChangedEventHandler);
 
@@ -212,6 +210,7 @@ void MachineManager::notifyMachineEdited(StatesUndoCommand* undoCommand)
 	if (this->undoRedoMode == false)
 	{
 		this->undoRedoManager->addUndoCommand(undoCommand);
+		emit this->machineEditedEvent();
 	}
 	else
 	{
@@ -231,6 +230,7 @@ void MachineManager::notifyMachineEdited(const QString& undoDescription)
 	if (this->undoRedoMode == false)
 	{
 		this->undoRedoManager->buildAndAddDiffUndoCommand(undoDescription);
+		emit this->machineEditedEvent();
 	}
 }
 
@@ -246,6 +246,7 @@ void MachineManager::notifyMachineEdited()
 	if (this->undoRedoMode == false)
 	{
 		this->undoRedoManager->buildAndAddDiffUndoCommand();
+		emit this->machineEditedEvent();
 	}
 }
 
@@ -315,6 +316,23 @@ void MachineManager::freshMachineAvailableFromUndoRedo(std::shared_ptr<Machine> 
 
 	// Notify machine updated
 	emit this->machineUpdatedEvent();
+}
+
+void MachineManager::undoStackCleanStateChangeEventHandler(bool clean)
+{
+	// NOTE: this function may actually not be required as
+	// machineEditedEvent is already always sent after adding
+	// undo commands, and machineUneditedEvent will correspond
+	// to undo or save actions, the latter already being handled
+	// for auto-saves.
+	if (clean == true)
+	{
+		emit this->machineUneditedEvent();
+	}
+	else
+	{
+		emit this->machineEditedEvent();
+	}
 }
 
 void MachineManager::machineUnsavedFlagChangedEventHandler()

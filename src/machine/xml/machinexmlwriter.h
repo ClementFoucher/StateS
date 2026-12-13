@@ -54,7 +54,7 @@ protected:
 	/////
 	// Object functions
 public:
-	void writeMachineToFile(); // Throws StatesException
+	void writeMachineToFile(const QString& saveFileFullPath); // Throws StatesException
 	QString getMachineXml();
 
 protected:
@@ -66,7 +66,7 @@ protected:
 	void writeEquation(std::shared_ptr<const Equation> equation);
 
 private:
-	void createSaveFile(); // Throws StatesException
+	void createSaveFile(const QString& saveFileFullPath); // Throws StatesException
 	void createSaveString();
 	void finalizeSaveFile();
 

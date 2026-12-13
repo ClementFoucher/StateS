@@ -26,8 +26,10 @@
 #include <QObject>
 
 // Qt
+#include <QSettings>
 class QApplication;
 class QTranslator;
+class QTimer;
 
 // StateS
 class StatesUi;
@@ -45,7 +47,7 @@ class LangSelectionDialog;
  * It is also in charge of displaying errors related to file parsing.
  *
  * This class also gives access to static functions providing
- * information about application version.
+ * information about the application and to access persistent storage.
  */
 class StateS : public QObject
 {
@@ -58,6 +60,7 @@ public:
 	static QString getCopyrightYears();
 
 	static void     storeSetting   (const QString& setting, const QVariant& value);
+	static void     removeSetting  (const QString& setting);
 	static bool     hasSetting     (const QString& setting);
 	static QVariant retrieveSetting(const QString& setting);
 
@@ -65,7 +68,7 @@ public:
 	// Constructors/destructors
 public:
 	explicit StateS();
-	~StateS();
+	virtual ~StateS();
 
 	/////
 	// Object functions
@@ -82,21 +85,28 @@ private slots:
 	void saveCurrentMachine(const QString& path);
 	void saveCurrentMachineInCurrentFile();
 
+	// Handle signal from timer
+	void autoSaveNowEventHandler();
+
+	// Handle signals from machine manager
+	void machineEditedEventHandler();
+	void machineUneditedEventHandler();
+
 private:
 	void launchUi();
+	void provideInitialMachine();
+
 	void displayErrorMessages(const QString& errorTitle, const QList<QString>& errorList);
 	void displayErrorMessage(const QString& errorTitle, const QString& error);
+
+	bool loadMachineFromFileAndDisplayMessages(const QString& path);
+	void discardAutoSaveFile();
 
 	/////
 	// Object variables
 private:
-	// Transient members: only used during initialization
-	LangSelectionDialog* languageSelectionWindow = nullptr;
-	QString initialFilePath;
-
-	// Pointers to objects persistent throughout the application life
-	QTranslator* translator = nullptr; // Translator will be nullptr if English is chosen
-	StatesUi* statesUi = nullptr;
+	StatesUi* statesUi     {nullptr};
+	QTimer*   autoSaveTimer{nullptr};
 
 };
 
