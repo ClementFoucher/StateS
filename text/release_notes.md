@@ -1,6 +1,6 @@
-*****************
-* StateS v. 0.4 *
-*****************
+# StateS release notes
+
+## StateS v. 0.4
 
 - 2026-01-11 - V 0.4.9 - Introduce a "memorized" property in variables. This change affects save files: files saved with a previous version will still be loaded, but fixes to the machine may be required. Fix transition selection shape disappearing after edits are made to the component. Allow deleting multiple states/transitions at once.
 - 2025-06-21 - V 0.4.8 - Rewrote the variable editor and the equation editor.
@@ -13,9 +13,7 @@
 - 2020-10-08 - V 0.4.1 - Corrected a crash when editing a transition condition.
 - 2017-08-06 - V 0.4   - Undo is finally here!
 
-*****************
-* StateS v. 0.3 *
-*****************
+## StateS v. 0.3
 
 - 2017-05-20 - V 0.3.K - Finally corrected the annoying furtive popup on Windows; Enhanced zoom level and view position management, and save and restore them with machines.
 - 2016-10-06 - V 0.3.J - Disable delete key when in simulation mode; Small UI enhancements.
@@ -28,7 +26,7 @@
 - 2016-05-06 - V 0.3.C - Small UI enhancements; Allow drag-and-dropping files on UI to load; Added export options.
 - 2015-12-13 - V 0.3.B - VHDL export now correctly handles transition conditions; Began adressing output generation in VHDL export; More information from verifier tool.
 - 2015-12-06 - V 0.3.A - Allowed actions kinds is now better handled + better rendering; Enhancments to range and bit adressing in signals; Allow constant definition in equation.
-- 2015-11-15 - V 0.3.9 - Corrected machine color update on begin/end simulation; Moving a graphic element now sets unsaved mode; Can now set signal size and initial value at creation; Added a range adressing tool to act on specific bits from a vector; Added concanetation operator.
+- 2015-11-15 - V 0.3.9 - Corrected machine color update on begin/end simulation; Moving a graphic element now sets unsaved mode; Can now set signal size and initial value at creation; Added a range adressing tool to act on specific bits from a vector; Added concatenation operator.
 - 2015-11-01 - V 0.3.8 - Added explicit sorting for signals within each interface; Added hints on how to draw machine; Added machine naming; Image export now correctly place elements; Many small GUI improvements.
 - 2015-06-07 - V 0.3.7 - Ressources bar labels are now set auto-wrap to avoid excessive minimal width of the bar; Corrected keyboard handeling on scene items.
 - 2015-06-06 - V 0.3.6 - Restricted allowed characters in signals names; Signal creation/edition and state renaming now allows for cancel using button or escape key; Reorganized signal editor tab.
@@ -39,9 +37,7 @@
 - 2015-05-12 - V 0.3.1 - Bugfix: Action removal from states and transitions now working.
 - 2015-04-12 - V 0.3   - (Internal) Moved to smart pointers for objects management, except for QWidgets; UI improvements.
 
-*****************
-* StateS v. 0.2 *
-*****************
+## StateS v. 0.2
 
 - 2015-03-13 - V 0.2.7 - Reorganized simulation, added auto step feature; Reorganized new FSM / clear FSM.
 - 2015-03-07 - V 0.2.6 - Bugfix: Starting simulation no longer results in a crash when no inputs declared.
@@ -50,16 +46,14 @@
 - 2015-02-19 - V 0.2.3 - Corrected errors on equation editor; Implemented truth tables.
 - 2015-02-17 - V 0.2.2 - Added basic support for FSM export to VHDL (still no support for pulse actions on states and all actions on transitions).
 - 2015-02-15 - V 0.2.1 - Added a selection window when multiple target states available in simulation.
-- 2015-02-09 - V 0.2   - * Warning! Save files compatibility broken! * Added support for multiple bits signals, constants, signals initial value and equal/diff equations. Simulation input now has a real implementation instead of a list.
+- 2015-02-09 - V 0.2   - **Warning! Save files compatibility broken!** Added support for multiple bits signals, constants, signals initial value and equal/diff equations. Simulation input now has a real implementation instead of a list.
 
-*****************
-* StateS v. 0.1 *
-*****************
+## StateS v. 0.1
 
 - 2014-11-16 - V 0.1.7 - Added support for variable affectation, which allows to maintain variable state.
 - 2014-11-16 - V 0.1.6 - Allow machine drawing using contextual menu.
 - 2014-11-16 - V 0.1.5 - Variables state on conditions (color) now displayed independently for each variable instead of the whole transition.
-- 2014-11-16 - V 0.1.4 - * Warning! Save files compatibility broken! * Added support for equations with more than two operands.
+- 2014-11-16 - V 0.1.4 - **Warning! Save files compatibility broken!** Added support for equations with more than two operands.
 - 2014-11-14 - V 0.1.3 - Now allow dragging scene using middle mouse button.
 - 2014-11-14 - V 0.1.2 - Added icons on buttons and custom cursor shapes for machine building.
 - 2014-11-13 - V 0.1.1 - Rebuilt simulator tab. Added a hint for how to use inputs.

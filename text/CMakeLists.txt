@@ -1,7 +1,7 @@
 set(text_files
     "code_guidelines.txt"
     "known_bugs.txt"
-    "release_notes.txt"
+    "release_notes.md"
     "upcoming_features.txt"
     "../README.md"
 )
