@@ -1,5 +1,31 @@
 # StateS release notes
 
+## StateS v. 0.5
+
+### XXXX-XX-XX - v. 0.5
+
+With 0.5, StateS is finally feature-complete for FSMs!
+This does not mean it is stable yet: there are still many improvements in my TODO list that I intend to address before that.
+But it should now contain all the features I intended to support for FSMs drawing and simulation.
+
+**Warning: This version breaks save file compatibility!**
+
+This version brings:
+- Types! The long-awaited type system is now here. You are now able to use integers and booleans in addition to the existing bit vectors.
+- Values affected to variables in actions can now be any equation constructed with the equation editor, instead of only a constant value.
+- Added an auto-save mechanism. Now, if StateS crashes, on the next execution is should re-open an auto-saved machine. Auto-save period is 1 minute.
+- Changed the icons for saving and loading. I hope that with the new art, it will be easier to immediately identify the button role.
+- The image export dialog has be completely rewritten. It now offers more options, and the preview is faithful to the image actually exported.
+- Selecting a state or a transition will now automatically display the relevant tab.
+- Remember paths used for saving and image export from one session to anoter.
+- Remember timeline detached state from one session to another.
+- When StateS crashed, a log file should now be produced. Hopefully, it will allow to track down the crash cause.
+- And many, many other small UI and under-the-hood improvements.
+
+Also, VHDL export has been removed from this version.
+It was in a bad state from the beginning anyway, and was never completed.
+It may return in a future version but I prefer to remove it for now as in its current state, it was totally incompatible with the new types system.
+
 ## StateS v. 0.4
 
 - 2026-01-11 - V 0.4.9 - Introduce a "memorized" property in variables. This change affects save files: files saved with a previous version will still be loaded, but fixes to the machine may be required. Fix transition selection shape disappearing after edits are made to the component. Allow deleting multiple states/transitions at once.
